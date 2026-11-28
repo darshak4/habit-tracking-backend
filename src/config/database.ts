@@ -45,3 +45,28 @@ export const getClient = async () => {
   const client = await pool.connect();
   return client;
 };
+
+let keepAliveTimer: NodeJS.Timeout | null = null;
+
+export const startDbKeepAlive = (intervalMs = 5 * 60 * 1000) => {
+  if (keepAliveTimer) return;
+
+  keepAliveTimer = setInterval(async () => {
+    try {
+      await pool.query('SELECT 1;');
+      logger.debug('Aiven DB keep-alive ping successful');
+    } catch (err: any) {
+      logger.warn(`Aiven DB keep-alive ping failed: ${err.message}`);
+    }
+  }, intervalMs);
+
+  // Allow Node process to exit without waiting for this timer
+  keepAliveTimer.unref();
+};
+
+export const stopDbKeepAlive = () => {
+  if (keepAliveTimer) {
+    clearInterval(keepAliveTimer);
+    keepAliveTimer = null;
+  }
+};

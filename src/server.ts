@@ -1,6 +1,6 @@
 import { createApp } from './app';
 import { env } from './config/env';
-import { pool } from './config/database';
+import { pool, startDbKeepAlive, stopDbKeepAlive } from './config/database';
 import { logger } from './utils/logger';
 
 const startServer = async () => {
@@ -9,6 +9,10 @@ const startServer = async () => {
     const client = await pool.connect();
     logger.info('✅ Database connected successfully');
     client.release();
+
+    // Keep Aiven free DB active (pings every 5 minutes)
+    startDbKeepAlive();
+    logger.info('⏰ Database keep-alive ping scheduled (every 5 mins)');
 
     const app = createApp();
 
@@ -21,6 +25,7 @@ const startServer = async () => {
     // Graceful Shutdown
     const shutdown = async (signal: string) => {
       logger.info(`Received ${signal}. Starting graceful shutdown...`);
+      stopDbKeepAlive();
       server.close(async () => {
         logger.info('HTTP server closed.');
         try {
