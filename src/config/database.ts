@@ -48,7 +48,7 @@ export const getClient = async () => {
 
 let keepAliveTimer: NodeJS.Timeout | null = null;
 
-export const startDbKeepAlive = (intervalMs = 0.1 * 60 * 1000) => {
+export const startDbKeepAlive = (intervalMs = 5 * 60 * 1000) => {
   if (keepAliveTimer) return;
 
   keepAliveTimer = setInterval(async () => {
